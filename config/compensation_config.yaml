@@ -1,0 +1,123 @@
+# ====================================================================
+# 平台期SOC补偿配置文件
+# ====================================================================
+# 说明: 通过修改此文件可以自由切换不同的补偿策略,无需修改代码
+#
+# 补偿策略选项:
+#   - 'none': 无补偿 (原始AEKF算法)
+#   - 'linear': 线性补偿模型 (R² = 0.871, 拟合精度高)
+#   - 'exponential': 指数衰减补偿模型 (R² = 0.757, 物理意义强)
+# ====================================================================
+
+# ==================== 补偿策略选择 ====================
+compensation_strategy: 'none'  # 可选: 'none', 'linear', 'exponential'
+
+# ==================== 平台期检测参数 ====================
+plateau_detection:
+  enabled: true  # 是否启用平台期检测
+
+  # 检测方法选择
+  # 'threshold': 简单阈值判断（快速但可能误判）
+  # 'pattern': 基于模式周期分析（需要完整数据，适合离线分析）
+  # 'simple_online': 简化在线检测（实时检测，但可能不稳定）
+  # 'preset': 预设平台期（基于先验知识，最可靠，推荐）
+  method: 'preset'  # 推荐使用 'preset' 基于离线分析的准确结果
+
+  # 电压阈值 (V) - 用于threshold方法或作为辅助判断
+  voltage_range:
+    min: 3.262  # 平台期最低电压
+    max: 3.274  # 平台期最高电压
+
+  # SOC阈值 (0-1) - 用于辅助判断
+  soc_range:
+    min: 0.50  # 平台期最低SOC（放宽到0.50）
+    max: 0.85  # 平台期最高SOC（放宽到0.85）
+
+  # 模式检测参数（仅当method='pattern'时使用）
+  pattern_detection:
+    window_size: 5000            # 滑动窗口大小（秒）
+    cycle_min_duration: 300      # 最小周期长度（秒）
+    gradient_percentile: 60      # 电压梯度阈值百分位
+    mid_range_start: 0.25        # 中期起始比例（25%）
+    mid_range_end: 0.75          # 中期结束比例（75%）
+    min_plateau_cycles: 2        # 最小连续平台周期数
+
+  # 简化在线检测参数（仅当method='simple_online'时使用）
+  simple_online_detection:
+    voltage_window_size: 500       # 电压滑动窗口大小（秒）
+    voltage_std_threshold: 0.030   # 电压标准差阈值（V，基于实际数据调优）
+    min_plateau_duration: 3000     # 最小平台持续时间（秒）
+
+  # 预设平台期检测参数（仅当method='preset'时使用）
+  preset_detection:
+    config_file: 'config/plateau_ranges.yaml'  # 平台期范围配置文件
+
+  # 调试输出
+  verbose: true  # 是否打印平台期进入/退出信息
+
+# ==================== 线性补偿模型参数 ====================
+linear_model:
+  # 模型公式: ΔQ(t) = a*t + b
+  # R² = 0.871
+  params:
+    a: -1.566207e-06  # 线性增长率
+    b: 0.002030       # 初始误差
+
+  description: "线性补偿模型 - 拟合精度高,适合短期应用"
+
+# ==================== 指数衰减补偿模型参数 ====================
+exponential_model:
+  # 改进模型公式: ΔQ(t) = a1*exp(-b1*t) + a2*exp(-b2*t)
+  # 双指数衰减：前期保持补偿效果，后期加速归零
+  params:
+    # 慢衰减项（前期主导，保持补偿效果）
+    a1: 5.500000e-03   # 慢衰减幅度
+    b1: 8.000000e-05   # 慢衰减率（τ1 = 12500秒，更缓）
+
+    # 快衰减项（后期主导，加速归零）
+    a2: 3.500000e-03   # 快衰减幅度
+    b2: 8.000000e-04   # 快衰减率（τ2 = 1250秒，更快）
+
+  # 物理参数 (自动计算)
+  time_constant_slow: 12500.0  # 慢衰减时间常数 τ1 = 1/b1 (秒)
+  time_constant_fast: 1250.0   # 快衰减时间常数 τ2 = 1/b2 (秒)
+  initial_error: 0.009  # 初始误差 = a1 + a2 = 0.0055 + 0.0035
+  final_error: 0.0      # 最终误差趋近于0
+
+  description: "双指数衰减模型 - 前期保持补偿，后期加速归零"
+
+# ==================== 实验与对比设置 ====================
+experiment:
+  # 是否保存补偿前后的对比数据
+  save_comparison: true
+
+  # 对比数据保存路径
+  output_path: 'output/compensation_comparison.mat'
+
+  # 是否生成补偿效果对比图
+  generate_plots: true
+
+  # 对比图保存路径
+  plot_path: 'output/compensation_effect.png'
+
+# ====================================================================
+# 使用说明:
+#
+# 1. 无补偿 (查看原始AEKF效果):
+#    compensation_strategy: 'none'
+#
+# 2. 使用线性补偿:
+#    compensation_strategy: 'linear'
+#
+# 3. 使用指数衰减补偿:
+#    compensation_strategy: 'exponential'
+#
+# 4. 调整平台期检测阈值:
+#    修改 plateau_detection 下的参数
+#
+# 5. 对比不同策略:
+#    - 先运行 compensation_strategy: 'none'
+#    - 再运行 compensation_strategy: 'linear'
+#    - 最后运行 compensation_strategy: 'exponential'
+#    - 查看生成的对比图 output/compensation_effect.png
+# ====================================================================

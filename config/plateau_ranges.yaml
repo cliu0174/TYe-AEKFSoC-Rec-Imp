@@ -1,0 +1,9 @@
+data_info:
+  analysis_date: '2026-01-13'
+  data_file: data/ludj1DST.mat
+  total_duration: 27374
+plateau_ranges:
+- description: DST工况中期平台期（基于analyze_dst_cycles.py分析）
+  duration: 7553  # 可选: 6671/7553
+  end: 19517      
+  start: 11964    # 可选: 12846/11964

@@ -1,0 +1,43 @@
+# Python字节码和缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 虚拟环境
+venv/
+env/
+ENV/
+
+# IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# Claude临时文件
+tmpclaude-*
+.claude/
+
+# 输出文件（可选，如果不想提交生成的图片）
+# output/*.png
+
+# 日志文件
+*.log
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# 测试覆盖率
+.coverage
+htmlcov/
+
+# 临时文件
+*.tmp
+*.temp
+nul
